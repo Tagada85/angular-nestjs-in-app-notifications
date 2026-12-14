@@ -48,9 +48,11 @@ The app runs on http://localhost:4200. The Angular dev server forwards `/api` to
 | GET    | `/api/invoices/next-number`  |                                                   | `{ number }`: the number the form proposes |
 | GET    | `/api/invoices/:id`          |                                                   | One invoice, 404 if unknown, 400 if the id is not a UUID. Shown by the page `/pay/:invoiceId` |
 | POST   | `/api/invoices`              | `{ number, clientId, description, amountInCents, currency, dueDate }` | The invoice, 400 if the request is invalid, 409 if the number is taken |
+| POST   | `/api/invoices/:id/pay`      |                                                   | The invoice with its `paidAt`, 404 if unknown, 400 if the id is not a UUID, 409 if it is already paid. Simulated: no money moves |
 
-Creating an invoice sends the `invoice.created` event to Notifizz, for the invoice's client (`userId`, `email`).
-The invoice is created even when Notifizz cannot be reached; the failure is logged.
+Creating an invoice sends the `invoice.created` event to Notifizz, and paying it from the page `/pay/:invoiceId` sends
+`invoice.paid`. Both carry the invoice's client (`clientId`, `clientName`). The invoice is created, or paid, even when
+Notifizz cannot be reached; the failure is logged.
 
 The billing form proposes the next number (`INV-2026-0003`, after the highest one of the year), and the billing
 team can change it: 1 to 32 letters, digits, dashes or slashes, unique whatever its case. The currency is `EUR`,
