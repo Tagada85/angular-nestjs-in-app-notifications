@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { CreateInvoiceDto } from './create-invoice.dto.js';
 import type { Invoice } from './invoice.js';
 import { InvoicesService } from './invoices.service.js';
@@ -31,5 +31,12 @@ export class InvoicesController {
   @Get(':id')
   findOne(@Param('id', new ParseUUIDPipe()) id: string): Invoice {
     return this.invoices.findById(id);
+  }
+
+  // Demo only: anyone with the link can pay, as anyone can see the invoice above.
+  @Post(':id/pay')
+  @HttpCode(200)
+  pay(@Param('id', new ParseUUIDPipe()) id: string): Invoice {
+    return this.invoices.pay(id);
   }
 }

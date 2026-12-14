@@ -36,6 +36,7 @@ export class InvoicesService {
       currency,
       dueDate,
       issuedAt: new Date().toISOString(),
+      paidAt: null,
     };
     this.invoices.unshift(invoice);
 
@@ -58,6 +59,28 @@ export class InvoicesService {
       .catch((error: unknown) =>
         this.logger.error(`invoice.created not sent for ${invoice.number}: ${String(error)}`),
       );
+    return invoice;
+  }
+
+  /** Simulated payment: no money moves, the invoice is only marked paid. */
+  pay(id: string): Invoice {
+    const invoice = this.findById(id);
+    // The check and the update stay in one synchronous block: a double click cannot pay twice.
+    if (invoice.paidAt) throw new ConflictException('Invoice already paid');
+    invoice.paidAt = new Date().toISOString();
+
+    // Not awaited, as for invoice.created: the payment is recorded even when Notifizz is slow or down.
+    this.notifizz
+      .track('invoice.paid', {
+        clientId: invoice.client.id,
+        clientName: invoice.client.name,
+        invoiceId: invoice.id,
+        invoiceNumber: invoice.number,
+        invoiceAmount: invoice.amountInCents / 100,
+        invoiceCurrency: invoice.currency,
+        paidAt: invoice.paidAt,
+      })
+      .catch((error: unknown) => this.logger.error(`invoice.paid not sent for ${invoice.number}: ${String(error)}`));
     return invoice;
   }
 

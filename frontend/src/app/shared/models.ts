@@ -27,6 +27,8 @@ export interface Invoice {
   /** YYYY-MM-DD */
   dueDate: string;
   issuedAt: string;
+  /** null until the client pays. */
+  paidAt: string | null;
 }
 
 export interface CreateInvoiceRequest {

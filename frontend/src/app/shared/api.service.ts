@@ -24,6 +24,10 @@ export class ApiService {
     return this.http.get<Invoice>(`/api/invoices/${encodeURIComponent(invoiceId)}`);
   }
 
+  payInvoice(invoiceId: string): Observable<Invoice> {
+    return this.http.post<Invoice>(`/api/invoices/${encodeURIComponent(invoiceId)}/pay`, {});
+  }
+
   createInvoice(request: CreateInvoiceRequest): Observable<Invoice> {
     return this.http.post<Invoice>('/api/invoices', request);
   }

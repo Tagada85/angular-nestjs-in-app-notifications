@@ -225,6 +225,72 @@ describe('API (e2e)', () => {
     return api().get('/api/invoices/not-an-id').expect(400);
   });
 
+  const payInvoice = (invoiceId: string) => api().post(`/api/invoices/${invoiceId}/pay`);
+
+  it('marks an invoice paid, with the payment time', async () => {
+    const created = await createInvoice().expect(201);
+    expect(created.body.paidAt).toBeNull();
+
+    const paid = await payInvoice(created.body.id).expect(200);
+
+    expect(paid.body).toEqual({ ...created.body, paidAt: expect.any(String) });
+    expect(Number.isNaN(Date.parse(paid.body.paidAt))).toBe(false);
+    expect((await api().get(`/api/invoices/${created.body.id}`).expect(200)).body).toEqual(paid.body);
+  });
+
+  // The thank-you notification shows the number and the amount: the event carries them, for the paying client.
+  it('tells Notifizz an invoice was paid, for its client, with the amount in currency units', async () => {
+    const created = await createInvoice({ clientId: 'bob', number: 'INV-2026-0042', currency: 'GBP' }).expect(201);
+    sentEvents = [];
+
+    const paid = await payInvoice(created.body.id).expect(200);
+
+    expect(sentEvents).toEqual([
+      {
+        name: 'invoice.paid',
+        properties: {
+          clientId: 'bob',
+          clientName: 'Bob Durand',
+          invoiceId: created.body.id,
+          invoiceNumber: 'INV-2026-0042',
+          invoiceAmount: 1250,
+          invoiceCurrency: 'GBP',
+          paidAt: paid.body.paidAt,
+        },
+        options: undefined,
+      },
+    ]);
+  });
+
+  // A second click, or a replayed request, must not charge twice nor thank twice.
+  it('refuses to pay an invoice twice, and tells Notifizz nothing the second time', async () => {
+    const created = await createInvoice().expect(201);
+    await payInvoice(created.body.id).expect(200);
+    sentEvents = [];
+
+    await payInvoice(created.body.id).expect(409);
+
+    expect(sentEvents).toEqual([]);
+  });
+
+  // Payment must not depend on Notifizz: an outage there cannot lose a payment.
+  it('still marks the invoice paid when Notifizz is down', async () => {
+    const created = await createInvoice().expect(201);
+    notifizzIsDown = true;
+
+    await payInvoice(created.body.id).expect(200);
+
+    expect((await api().get(`/api/invoices/${created.body.id}`).expect(200)).body.paidAt).not.toBeNull();
+  });
+
+  it('answers 404 when paying an invoice that does not exist', () => {
+    return payInvoice('3b241101-e2bb-4255-8caf-4136c566a962').expect(404);
+  });
+
+  it('refuses to pay an invoice id that is not a UUID', () => {
+    return payInvoice('not-an-id').expect(400);
+  });
+
   it("refuses to list an unknown client's invoices", () => {
     return api().get('/api/invoices').query({ clientId: 'mallory' }).expect(404);
   });

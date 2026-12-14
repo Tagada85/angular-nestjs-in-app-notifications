@@ -25,6 +25,19 @@
         <dt>Due date</dt>
         <dd>{{ current.dueDate | date: 'mediumDate' }}</dd>
       </dl>
+
+      <div class="actions">
+        @if (current.paidAt) {
+          <p class="feedback">Paid on {{ current.paidAt | date: 'medium' }}. Thank you!</p>
+        } @else {
+          <button type="button" (click)="pay()" [disabled]="paying()">
+            Pay {{ current.amountInCents / 100 | currency: current.currency }}
+          </button>
+          @if (payError(); as message) {
+            <p class="feedback error">{{ message }}</p>
+          }
+        }
+      </div>
     </section>
   } @else if (notFound()) {
     <h1>This invoice does not exist.</h1>

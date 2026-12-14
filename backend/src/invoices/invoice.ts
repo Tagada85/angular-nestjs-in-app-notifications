@@ -15,4 +15,6 @@ export interface Invoice {
   /** A calendar date, YYYY-MM-DD. */
   dueDate: string;
   issuedAt: string;
+  /** Set once, when the client pays: null until then. */
+  paidAt: string | null;
 }
